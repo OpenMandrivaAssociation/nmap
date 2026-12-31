@@ -48,6 +48,14 @@ sed -i 's/for lua version == 504/for lua version 5.4 or 5.5/' configure.ac
 sed -i 's|LUA_CFLAGS += -DHAVE_LUA=1 -I\.\./liblua|LUA_CFLAGS += -DHAVE_LUA=1|' ncat/Makefile.in
 # Lua 5.5 added an unsigned hash seed to lua_newstate.
 sed -i 's/lua_newstate(restricted_alloc, alloc_state)/lua_newstate(restricted_alloc, alloc_state, luaL_makeseed(NULL))/' nse_main.cc
+# Lua 5.5 dropped the lua_numbertointeger macro from the public headers.
+sed -i '/#include "nse_utility.h"/a\
+#ifndef lua_numbertointeger\
+#define lua_numbertointeger(n,p) \\\
+	((n) >= (LUA_NUMBER)(LUA_MININTEGER) \&\& \\\
+	 (n) < -(LUA_NUMBER)(LUA_MININTEGER) \&\& \\\
+		(*(p) = (LUA_INTEGER)(n), 1))\
+#endif' nse_utility.cc
 
 autoconf -f
 
