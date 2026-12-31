@@ -38,6 +38,17 @@ more.
 %prep
 %autosetup -p1
 
+# System Lua is 5.5. Upstream still requires 5.4 exactly, then falls back
+# to the bundled copy. autoconf below regenerates configure.
+sed -i 's/LUA_VERSION_NUM != 504/LUA_VERSION_NUM < 504 || LUA_VERSION_NUM > 505/g' configure.ac
+sed -i 's/for lua version == 504/for lua version 5.4 or 5.5/' configure.ac
+# ncat compiles its Lua support with the bundled headers even when it
+# links liblua. Lua 5.5 makes luaL_openlibs a macro, so those headers
+# leave an undefined symbol.
+sed -i 's|LUA_CFLAGS += -DHAVE_LUA=1 -I\.\./liblua|LUA_CFLAGS += -DHAVE_LUA=1|' ncat/Makefile.in
+# Lua 5.5 added an unsigned hash seed to lua_newstate.
+sed -i 's/lua_newstate(restricted_alloc, alloc_state)/lua_newstate(restricted_alloc, alloc_state, luaL_makeseed(NULL))/' nse_main.cc
+
 autoconf -f
 
 # (tpg) remove bundled libs
